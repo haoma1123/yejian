@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file:">
+  <title>页间 · 阅读器</title>
+  <link rel="stylesheet" href="reader.css">
+  <script src="vendor/foliate/mobi.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="home" title="打开书架" aria-label="打开书架"><span class="brand-mark" data-icon="book"></span><span>页间<small>阅读器</small></span></button>
+    <div class="breadcrumb"><span>我的书架</span><span data-icon="chevron-right"></span><strong id="breadcrumb-title">山野慢行</strong></div>
+    <div class="top-actions">
+      <button class="icon-button" id="search-toggle" aria-label="文内搜索" title="文内搜索" data-icon="search"></button>
+      <button class="icon-button typography" id="type-toggle" aria-label="阅读设置" aria-expanded="false" title="阅读设置">Aa</button>
+      <button class="ai-toggle" id="ai-toggle" aria-controls="side-panel" aria-expanded="true"><span data-icon="sparkles"></span> AI 助读</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="library" id="library" aria-label="书架与目录">
+      <div class="library-inner">
+        <div class="library-head"><h2>我的书架</h2><button class="icon-button add" id="open-file" aria-label="打开文件" title="打开文件" data-icon="plus"></button></div>
+        <input id="file-input" type="file" accept=".txt,.md,.markdown,.mobi,text/plain,text/markdown,application/x-mobipocket-ebook" hidden>
+        <div id="recent-documents" class="recent-documents"></div>
+        <div class="contents-head">目录</div>
+        <nav id="contents" aria-label="目录"></nav>
+      </div>
+      <div class="library-foot"><span data-icon="folder"></span><span>本地文档</span><span class="status-dot" aria-hidden="true"></span></div>
+    </aside>
+
+    <section class="reader" aria-label="阅读区">
+      <div class="reader-scroll" id="reader-scroll" tabindex="0">
+        <article id="article" class="article" aria-label="文档正文"></article>
+      </div>
+      <div class="reader-footer">
+        <button class="icon-button mobile-only" id="contents-toggle" aria-label="打开目录" data-icon="list"></button>
+        <span class="footer-label" id="chapter-status"></span>
+        <input type="range" id="reading-progress" aria-label="阅读进度" min="0" max="100" value="0">
+        <output id="reading-percent" for="reading-progress">0%</output>
+        <button class="icon-button desktop-only" id="previous-chapter" aria-label="上一章" title="上一章" data-icon="chevron-left"></button>
+        <button class="icon-button desktop-only" id="next-chapter" aria-label="下一章" title="下一章" data-icon="chevron-right"></button>
+        <button class="icon-button mobile-only" id="notes-toggle" aria-label="打开批注" data-icon="note"></button>
+      </div>
+    </section>
+
+    <aside class="side-panel" id="side-panel" aria-label="助读与批注">
+      <div class="panel-heading"><div class="panel-emblem" data-icon="sparkles"></div><div><h2>AI 助读</h2><p>围绕当前文档提问</p></div><button class="icon-button panel-close" id="panel-close" aria-label="关闭侧栏" data-icon="x"></button></div>
+      <div class="tabs" role="tablist" aria-label="侧栏视图">
+        <button role="tab" id="tab-ai" aria-controls="ai-view" aria-selected="true"><span data-icon="message"></span> 对话</button>
+        <button role="tab" id="tab-notes" aria-controls="notes-view" aria-selected="false"><span data-icon="note"></span> 批注<span class="note-count" id="note-count"></span></button>
+      </div>
+      <section role="tabpanel" id="ai-view" aria-labelledby="tab-ai" class="ai-view">
+        <div class="panel-scroll" id="ai-scroll">
+          <div class="summary" id="summary"></div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div class="suggestions" id="suggestions"></div>
+        </div>
+        <div class="composer-area">
+          <form class="composer" id="ask-form"><input id="question" aria-label="向当前文档提问" placeholder="向当前文档提问…" required><button aria-label="发送问题" title="发送问题" data-icon="arrow-up"></button></form>
+          <div class="demo-status"><span class="status-dot"></span> 演示模式 · 文本留在本机</div>
+        </div>
+      </section>
+      <section role="tabpanel" id="notes-view" aria-labelledby="tab-notes" class="panel-scroll" hidden><div id="notes-list"></div></section>
+    </aside>
+  </main>
+
+  <button id="scrim" class="scrim" aria-label="关闭浮层" hidden></button>
+  <section class="popover search-popover" id="search-popover" aria-label="文内搜索" hidden><label for="search-input">文内搜索</label><input id="search-input" placeholder="输入关键词" type="search"><div id="search-results"></div></section>
+  <section class="popover type-popover" id="type-popover" aria-label="阅读设置" hidden>
+    <div class="setting-row"><strong>字号</strong><div><button class="icon-button" id="smaller" aria-label="减小字号">A−</button><button class="icon-button" id="larger" aria-label="增大字号">A+</button></div></div>
+    <div class="setting-row"><label for="font-family">字体</label><select id="font-family"></select></div>
+    <fieldset class="theme-field"><legend>阅读配色</legend><div class="theme-grid" id="theme-options"></div></fieldset>
+  </section>
+  <div id="selection-tools" class="selection-tools" role="toolbar" aria-label="所选文字操作" hidden>
+    <div class="selection-actions"><button id="highlight-selection" aria-expanded="false" aria-controls="highlight-colors"><span data-icon="highlight"></span>高亮</button><button id="note-selection"><span data-icon="note"></span>写笔记</button><button id="summarize-selection"><span data-icon="sparkles"></span>总结</button></div>
+    <div class="highlight-colors" id="highlight-colors" role="group" aria-label="选择高亮颜色" hidden></div>
+  </div>
+  <dialog id="note-dialog"><form id="note-form" method="dialog"><div class="dialog-head"><h2>笔记</h2><button class="icon-button" id="close-note" type="button" aria-label="关闭笔记" data-icon="x"></button></div><blockquote id="note-quote"></blockquote><label for="note-text">笔记内容</label><textarea id="note-text" rows="4" required placeholder="写下你的想法…"></textarea><div class="dialog-actions"><button class="quiet-button" id="delete-note" type="button" hidden>删除笔记</button><button class="primary-button" type="submit">保存笔记</button></div></form></dialog>
+  <aside class="note-preview" id="note-preview" aria-labelledby="note-preview-title" hidden>
+    <div class="dialog-head"><strong id="note-preview-title"></strong><button type="button" class="icon-button" id="note-preview-close" aria-label="关闭批注预览">×</button></div>
+    <p id="note-preview-text"></p>
+    <button type="button" class="quiet-button" id="note-preview-edit">编辑笔记</button>
+  </aside>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

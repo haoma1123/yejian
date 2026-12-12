@@ -1,0 +1,13 @@
+{
+  "name": "yejian-android",
+  "private": true,
+  "dependencies": {
+    "fflate": "0.8.2",
+    "marked": "15.0.12",
+    "pdfjs-dist": "4.10.38"
+  },
+  "devDependencies": {
+    "core-js": "3.45.1",
+    "esbuild": "0.25.12"
+  }
+}
