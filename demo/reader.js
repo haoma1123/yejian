@@ -196,6 +196,16 @@ function renderParagraph(para, text, item) {
       }
       content = span;
     }
+    const bookNote = styles.find(style => style.tag === 'book-note' && style.start <= start && style.end > start);
+    if (bookNote) {
+      const reference = element('button', 'book-note-reference');
+      reference.type = 'button';
+      reference.dataset.note = 'true';
+      reference.setAttribute('aria-label', '查看原书注释 ' + value);
+      reference.append(content);
+      reference.onclick = () => showNotePreview('原书注释', bookNote.note, reference);
+      content = reference;
+    }
     return [...nodes, content];
   }));
 }
@@ -568,10 +578,16 @@ function closeNotePreview() {
 }
 
 function previewNote(mark, anchor) {
+  showNotePreview('批注 ' + (marks().findIndex(entry => entry.id === mark.id) + 1), mark.note, anchor,
+    () => { closeNotePreview(); editNote(mark); });
+}
+
+function showNotePreview(title, text, anchor, edit) {
   const preview = $('note-preview');
-  $('note-preview-title').textContent = '批注 ' + (marks().findIndex(entry => entry.id === mark.id) + 1);
-  $('note-preview-text').textContent = mark.note;
-  $('note-preview-edit').onclick = () => { closeNotePreview(); editNote(mark); };
+  $('note-preview-title').textContent = title;
+  $('note-preview-text').textContent = text;
+  $('note-preview-edit').hidden = !edit;
+  $('note-preview-edit').onclick = edit || null;
   preview.hidden = false;
   const area = reader.getBoundingClientRect();
   const source = anchor.getBoundingClientRect();

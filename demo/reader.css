@@ -229,6 +229,10 @@ h1, h2, h3, p { margin: 0; }
 .note-actions .quiet-button { min-height: 27px; }
 .note-actions select { max-width: 100%; background: var(--paper); color: var(--ink); }
 .note-index { color: var(--accent-ink); font-weight: 700; margin-inline-end: 6px; }
+.book-note-reference {
+  display: inline; padding: 0; border: 0; background: transparent;
+  color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer;
+}
 .note-preview {
   position: fixed; z-index: 9; width: min(284px, calc(100vw - 32px));
   padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;

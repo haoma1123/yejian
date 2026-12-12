@@ -32,8 +32,8 @@ window.YejianFormats = (() => {
       if (!offsets.has(index)) offsets.set(index, clean(trimmed.slice(0, Math.max(0, index - leading))).length);
       return offsets.get(index);
     };
-    if (spans.length) item.styles = spans.map(({ tag, start, end }) =>
-      ({ tag, start: offset(start), end: offset(end) })).filter(span => span.end > span.start);
+    if (spans.length) item.styles = spans.map(span =>
+      ({ ...span, start: offset(span.start), end: offset(span.end) })).filter(span => span.end > span.start);
     if (images.length) item.images = images.map(image => ({ ...image, offset: offset(image.offset) }));
     return item;
   }
@@ -67,7 +67,7 @@ window.YejianFormats = (() => {
     return { chapters: [['正文', texts]], title: strip(name), format: 'TXT' };
   }
 
-  function readBlocks(root, anchors, imageSource = src => inlineImage.test(src) ? src : '') {
+  function readBlocks(root, anchors, imageSource = src => inlineImage.test(src) ? src : '', bookNote = () => '') {
     const blocks = [];
     let pending = '';
     let spans = [];
@@ -99,6 +99,15 @@ window.YejianFormats = (() => {
       if (boundary || /^(h[1-6]|pre|li)$/.test(tag)) flush();
       locate(node);
       if (tag === 'br') { pending += '\n'; return; }
+      if (tag === 'a') {
+        const note = bookNote(node);
+        if (note) {
+          const start = pending.length;
+          pending += node.textContent.trim() || '※';
+          spans.push({ tag: 'book-note', start, end: pending.length, note });
+          return;
+        }
+      }
       if (tag === 'img' || tag === 'image') {
         const alt = node.getAttribute('alt') || '';
         const src = imageSource(node.getAttribute('src') || node.getAttribute('href') || attr(node, 'href') || '');
@@ -263,6 +272,34 @@ window.YejianFormats = (() => {
     const items = new Map(descendants(packageDoc, 'item').map(node => [attr(node, 'id'), node]));
     const spine = descendants(packageDoc, 'spine')[0];
     const { base, tree } = epubNavigation(get, path, items, spine);
+    const documents = new Map();
+    function documentAt(file) {
+      if (!documents.has(file)) {
+        const html = get(file);
+        documents.set(file, html ? new DOMParser().parseFromString(html, 'text/html') : null);
+      }
+      return documents.get(file);
+    }
+    function noteAt(file, link) {
+      const noteSelector = '[epub\\:type~="footnote"], [epub\\:type~="endnote"], [role="doc-footnote"], [role="doc-endnote"], .fnote';
+      if (link.closest(noteSelector)) return '';
+      const href = link.getAttribute('href') || '';
+      const separator = href.indexOf('#');
+      if (separator < 0 || separator === href.length - 1) return '';
+      const destination = separator ? resolvePath(file, href) : file;
+      if (!destination) return '';
+      let id = href.slice(separator + 1);
+      try { id = decodeURIComponent(id); } catch {}
+      const target = documentAt(destination)?.getElementById(id);
+      if (!target || target === link || target.contains(link)) return '';
+      const container = target.closest(noteSelector);
+      const explicit = (link.getAttribute('epub:type') || '').split(/\s+/).includes('noteref') ||
+        link.getAttribute('role') === 'doc-noteref';
+      const marker = link.closest('sup') || link.querySelector('sup') ||
+        /^[\[［【(（]\s*\d+\s*[\]］】)）]$/.test(link.textContent.trim());
+      if (!explicit && !container && !marker) return '';
+      return normalize((container || target.closest('p, li, aside') || target).textContent);
+    }
     const sections = new Map();
     function collect(entries) {
       for (const entry of entries) {
@@ -284,12 +321,11 @@ window.YejianFormats = (() => {
       const entry = items.get(attr(item, 'idref'));
       if (!entry) continue;
       const sectionPath = resolvePath(path, attr(entry, 'href'));
-      const html = get(sectionPath);
-      if (!html) continue;
-      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const parsed = documentAt(sectionPath);
+      if (!parsed) continue;
       const section = sections.get(sectionPath);
       const blocks = readBlocks(parsed.body, section?.anchors, src =>
-        inlineImage.test(src) ? src : get.image(resolvePath(sectionPath, src)));
+        inlineImage.test(src) ? src : get.image(resolvePath(sectionPath, src)), link => noteAt(sectionPath, link));
       if (blocks.length) {
         const sectionTitle = section?.title || blocks.find(item => /^h[1-6]$/.test(item.tag))?.text ||
           '章节 ' + (chapters.length + 1);
